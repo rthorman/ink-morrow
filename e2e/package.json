@@ -9,7 +9,7 @@
     "install-browsers": "node run-playwright.cjs install chromium"
   },
   "devDependencies": {
-    "@axe-core/playwright": "4.14.0",
+    "@axe-core/playwright": "4.14.1",
     "@playwright/test": "^1.65.1"
   },
   "license": "AGPL-3.0-only"
