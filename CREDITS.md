@@ -1,5 +1,12 @@
 # Credits and Contributors
 
+## Current 5.0 project
+
+Rickard Thorman directs the project and makes its product and acceptance
+decisions. ChatGPT and Codex contribute to development, testing, visual
+and editorial work under his direction. The 4.0 provenance and separate
+earlier development credits below remain unchanged.
+
 ## Ink Morrow 4.0.0-beta provenance
 
 Ink Morrow 4.0.0-beta is a clean-break refactor of the earlier application.
