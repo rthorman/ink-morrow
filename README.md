@@ -183,10 +183,11 @@ See [Contributing](CONTRIBUTING.md).
 
 ## Credits, license and privacy
 
-The 5.0 game retains the project's established artwork, fonts and security
-infrastructure. The 4.0 clean-break implementation, visual assets and manuals
-were produced through ChatGPT/Codex under human-led planning and acceptance;
-the earlier line has different credits. See [CREDITS.md](CREDITS.md).
+Ink Morrow is a human-directed project developed in collaboration with
+ChatGPT and Codex, with their contributions to implementation, testing,
+visual design, illustrations and documentation. The 5.0 game retains the
+project's established artwork, fonts and security infrastructure. The
+historical through-3.2.2 line has separate credits. See [CREDITS.md](CREDITS.md).
 
 Project-owned 5.0 material is [AGPL-3.0-only](LICENSE). Versions through 3.2.2
 remain MIT-licensed in historical commits; third-party materials retain their
