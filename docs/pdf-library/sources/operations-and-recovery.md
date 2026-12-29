@@ -14,7 +14,11 @@ new worker, model service, scheduler, migration, background purchase or recovery
 queue. Restart does not replay narration. Current stories receive the guidance on
 future explicit requests; existing accepted prose/references remain intact.
 
-Model review includes selected exact evidence (potentially private owner assertions
+Ask has its own paid review. It draws on reader-visible context. If a reader
+asks about a missing clue, check which path is open and whether discovery
+has actually occurred there. A question cannot reveal a hidden record.
+
+Narration review includes selected exact evidence (potentially private owner assertions
 or submitted input), earlier outcomes and chapter handoff. Input size/cost may grow
 inside the reviewed bound without changing the one/four/six-call ceilings. If the
 protected context cannot fit the configured model, choose a suitable capacity or

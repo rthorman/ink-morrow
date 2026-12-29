@@ -1,6 +1,38 @@
 "use strict";
 // A derived selection of existing branch records. Nothing here is a new event,
 // a character scheduler, a semantic verdict, or permission to control the reader.
+// Use the same standard for the selected style in narration and review.
+// Ownership and any application ruling take precedence in either style.
+function styleDirection(style) {
+  return style === "living-world"
+    ? "Living-world. Treat the requested outcome as a wish. Let each person act on their own interests, practical means and what reached them. Show why help, a condition or refusal makes sense now. Repetition adds no leverage. Sufficient grounds can earn willing cooperation. Preserve any binding ruling."
+    : "Story-shaping. Give the reader’s requested development real weight. Where compatible with established truth, agency and any binding ruling, find a character-specific way to make it happen. When blocked, carry the reachable part forward without changing the constraint or substituting an unrelated detour.";
+}
+
+function participationDirection(intent) {
+  switch (intent.kind) {
+    case "steer":
+      return "Steer is editorial. Let the requested change be felt in the unfolding scene. Nobody heard the direction, and its wording is never evidence of an event. " +
+        (intent.direction_scope === "ongoing"
+          ? "This replaces the ongoing focus after success."
+          : "This takes priority over ongoing focus for this moment only.");
+    case "say":
+      return "Say authorizes only the submitted words. Establish whether the speaker got them out, who could hear, and how someone who heard might respond. Interrupted or unperformed words convey no information. A heard claim need not be true, believed or agreed to.";
+    case "act":
+      return "Act authorizes this character’s submitted attempt only. Resolve what the circumstances permit and show the immediate response. Leave their next decision, including whether to persist, to the reader.";
+    default:
+      return "Follow. Give a narrator-controlled person room to initiate something consistent with the last result. Their choice of method, phrasing or silence should reveal what matters to them. Leave space for an inhabited character to respond.";
+  }
+}
+
+function paceDirection(pacing) {
+  if (pacing === "brisk")
+    return "Move directly to the consequential exchange. Compress routine transitions without skipping a needed cause, reaction or owned choice.";
+  if (pacing === "reflective")
+    return "Give a revealing detail, hesitation or small pleasure time to register. Let it affect the next gesture instead of recapping the scene.";
+  return "Stay with a meaningful exchange long enough to show its consequence. Move past routine transitions.";
+}
+
 const NEXT_MOVE_GATE = [
   "After reading the supplied history, choose the present purpose from the whole established person. Let a feasible method produce something observably said, chosen or done, with an appropriate response or changed circumstance. Do not print this planning.",
   "Preserve the last result. Acceptance can develop; a fulfilled practical goal can finish. A rephrased refused remedy is not new progress. Changed evidence, a different feasible tactic, a competing interest, or deliberate costly persistence may matter. Authored fixation remains possible; no compulsory adaptability, novelty or virtue.",
@@ -93,4 +125,7 @@ const CONTINUITY_RULES = [
   "When actual narration changes location, time or presence, use the existing scene field with exact ordinary prose evidence. Do not infer arrival, departure or ownership from a remembered object, catalogue portrait or proposed scene.",
   "Before producing the response, apply next_move_gate after the history and handoff. It guides the existing narration call only; do not add planning fields, print private reasoning or change the response schema. Ask remains clarification with no story continuation, time advance, new knowledge or effects.",
 ];
-module.exports = { narrativeDrive, NEXT_MOVE_GATE, CONTINUITY_RULES };
+module.exports = {
+  narrativeDrive, NEXT_MOVE_GATE, CONTINUITY_RULES,
+  styleDirection, participationDirection, paceDirection,
+};

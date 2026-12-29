@@ -36,7 +36,8 @@ function createGenerationPlans({ db, providers }) {
   ) {
     const payload = JSON.parse(messages.at(-1).content);
     const creative = configuration(
-      payload.creative_settings ||
+      intent.kind === 'ask' ? { ...defaults(), ...payload.creative_settings } :
+        payload.creative_settings ||
         context.state.creative_baseline ||
         defaults(context.state.version !== 2),
       context.state.cast.map((person) => person.id),
@@ -158,8 +159,9 @@ function createGenerationPlans({ db, providers }) {
       reference_ids: Object.values(context.state.reference_heads || {}),
       length: creative.length,
       reasoning: reasoningEffort || null,
-      exposure:
-        'private branch truth, complete effective cast and references, selected exact evidence including owner assertions or submitted input, prior outcomes, chapter handoff, boundaries, relevant history and current contribution',
+      exposure: intent.kind === 'ask'
+        ? 'reader-visible story context, public cast and facts, past rulings, boundaries, language, length and current question'
+        : 'private branch truth, complete effective cast and references, selected exact evidence including owner assertions or submitted input, prior outcomes, chapter handoff, boundaries, relevant history and current contribution',
     });
     return bounded(
       {

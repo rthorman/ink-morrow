@@ -243,6 +243,9 @@ function validateEffectSources(
   effects,
   { prose, intent, performance, protocol, modern, lookup },
 ) {
+  // A later operation can refer to an earlier remember on this beat.
+  // Never look ahead to a proposed fact that has not been introduced yet.
+  const remembered = new Map();
   return effects.map((effect) => {
     const quote = text(effect.evidence, 'Effect evidence', 1000);
     let source =
@@ -276,7 +279,8 @@ function validateEffectSources(
         'INVALID_EFFECT_SOURCE',
         502,
       );
-    const fact = effect.op === 'remember' ? effect.fact : lookup(effect.id);
+    const fact = effect.op === 'remember' ? effect.fact : remembered.get(effect.id) ?? lookup(effect.id);
+    if (effect.op === 'remember' && fact?.id) remembered.set(fact.id, fact);
     if (modern && source === 'submitted_input') {
       if (
         intent.kind === 'steer' ||

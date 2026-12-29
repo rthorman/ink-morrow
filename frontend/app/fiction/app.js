@@ -421,7 +421,16 @@ export function createFictionApp({ api, dialogs, providerPanel = null }) {
         review: { action: `Continue latest moment on ${story.branches.find(branch => branch.id === story.active_branch_id)?.name || 'the active path'}`, object: story.title, model: story.generation?.provider ? `Storyteller (Scribe) · ${story.generation.provider.display_name} · ${story.generation.model_id}` : 'Your selected storyteller', quantity: 'One bounded narrative response', sends: 'Recent story, relevant facts and source evidence (including hidden world truth and private assertions), cast/reference fields, recorded outcomes, chapter handoff, boundaries and your direction', estimate: 0.02, note: 'A rough text-call estimate, not a spending cap. No automatic paid follow-up.' },
         confirmLabel: 'Continue with AI',
       };
-      if(operationPlan){paidReview.consentScope=`fiction-${quality?'quality':'narration'}-${operationPlan.consent_id}`;paidReview.rememberChoice=true;paidReview.review.quantity+=` · target ${story.state.creative?.length?.target||180} ${story.state.creative?.length?.unit||'words'}`;paidReview.review.note+=` Reviewed maximum: ${operationPlan.max_calls} calls; narration output allowance ${operationPlan.stages.find(stage=>stage.purpose==='draft').output_tokens} tokens. No automatic retry.`;}
+      if (kind === 'ask') {
+        paidReview.title = 'Ask outside the story?';
+        paidReview.body = 'This paid clarification leaves the story and fictional time unchanged. A failed answer can still incur a charge.';
+        paidReview.confirmLabel = quality ? 'Ask with quality checks' : 'Ask with AI';
+        paidReview.review.action = 'Ask about the current path';
+        paidReview.review.sends = 'Your question, premise, public cast and facts, challenge details visible to you, recent prose, boundaries, control and language settings' +
+          (quality ? '. The selected reviewers also receive the draft answer.' : '');
+        if (!quality) paidReview.review.quantity = 'One clarification';
+      }
+      if(operationPlan){paidReview.consentScope=`fiction-${quality?'quality':'narration'}-${operationPlan.consent_id}`;paidReview.rememberChoice=true;if(kind!=='ask')paidReview.review.quantity+=` · target ${story.state.creative?.length?.target||180} ${story.state.creative?.length?.unit||'words'}`;paidReview.review.note+=` Reviewed maximum: ${operationPlan.max_calls} calls; narration output allowance ${operationPlan.stages.find(stage=>stage.purpose==='draft').output_tokens} tokens. No automatic retry.`;}
       const approved=free||await dialogs.confirmPaid(paidReview);
       if (!approved || !alive(token)) return;
       if (quality && !free) {

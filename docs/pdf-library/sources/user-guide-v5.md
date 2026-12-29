@@ -167,10 +167,10 @@ context. Choosing one fills the box for review; edit or send it when ready.
 Nothing has happened merely because you selected it. Existing drafts are not
 overwritten, and Continue never requires an invitation.
 
-Choose **Ask outside the story** for clarification. The answer is displayed as
-out-of-story discussion, not as an event that happened. It must not change world
-state or advance fictional time. Asking still uses the text provider and can cost
-money. It is not a back door to undiscovered secrets.
+Choose **Ask outside the story** for a paid clarification. It uses recent prose
+and reader-visible records on this path. Hidden facts and private motives stay
+out of the request. Review the question before sending. The answer leaves
+fictional time and story state unchanged.
 
 Every paid action immediately shows busy feedback and disables duplicate actions.
 A successful response saves readable prose and its validated state changes
@@ -375,12 +375,11 @@ Open **Codex** and select **Inhabit** beside a cast member. Read the
 handoff and choose **Take this role**. The reader now names the controlled
 character, and the input selector adds acting and speaking as that character.
 
-Act describes an intention, not a guaranteed outcome. Say supplies your
-character's speech. The narrator portrays the surroundings and other people; it
-must not invent the controlled character's decisions, speech, thoughts or
-commitments. Continue may develop the surrounding situation but should stop at a
-decision that belongs to you. Structural state checks reinforce these boundaries,
-but generated sentences can still be wrong: retain your editorial judgment.
+Act describes what you try. Say supplies your exact words. Saying “I paid the
+debt” can establish a claim. Payment and the listener’s response need their own
+evidence. The narrator handles the surroundings and other people. Your character's
+choices, thoughts, speech and commitments stay yours. Continue should stop at
+your next decision. Check surprising results against the recorded evidence.
 
 **Return to reader-director** releases the role explicitly. The narrator again
 runs the cast. Your existing story and history are not replaced or converted.
@@ -421,12 +420,11 @@ planner/critic call is added and accepted story text is unchanged.
 
 ## What matters now
 
-A small scene director makes recorded history consequential. A live commitment
-can create a later opportunity or acknowledgement; a goal can make a new approach
-relevant. Cooldowns discourage immediate repetition. Genre and pacing also leave
-space for discovery, relationships, ordinary activity and aftermath. A suggested
-scene is a plan, not a fact or a guaranteed outcome. Only the resulting validated
-passage can record an event, fulfil a promise or reveal hidden truth.
+Follow takes turns suggesting active promises and goals across the cast.
+Your focus and the people present help set the order. A crowded list of promises
+still leaves room for rest and conversation. A suggestion creates no obligation
+or deadline. Try naming an older concern in Steer to bring its record back into
+focus. Only an accepted passage can fulfil a promise or reveal hidden truth.
 
 The **What matters now** panel shows reader-visible durable facts, commitments,
 relationships, goals and resources. Hidden truths are not listed. Characters'

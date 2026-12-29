@@ -129,6 +129,23 @@ function validateIntent(input, state) {
     ...(input.challenge_id ? { challenge_id: input.challenge_id, approach_id: input.approach_id } : {}) };
 }
 
+// Enforce authority when proposing new records. Existing playable history
+// retains its original source validation and is never re-adjudicated here.
+function checkSubmittedRecord(effect, fact, input) {
+  if (effect.source_kind !== 'submitted_input') return;
+  const owner = input.character_id;
+  // Only a narrated response can establish who heard the speaker. Developing
+  // an existing relationship keeps the record's original knowledge scope.
+  if (!owner || (fact.actor_id !== null && fact.actor_id !== owner) ||
+      (['commitment', 'relationship', 'goal'].includes(fact.kind) && !fact.actor_id) ||
+      (effect.op === 'remember' && (fact.kind === 'resource' || fact.value !== null ||
+        fact.status !== 'active' || fact.known_by.some(id => id !== owner)))) {
+    fail('Submitted words cannot establish a result, a resource or another character’s knowledge or decisions.', 'INVALID_EFFECT_SOURCE', 502);
+  }
+  if (input.kind === 'say' && !['intention', 'reported-claim', 'legacy-unspecified'].includes(effect.claim_kind))
+    fail('Performed speech establishes a personal intention or reported claim. Outcomes need narration.', 'INVALID_EFFECT_SOURCE', 502);
+}
+
 // Effects are narrow, evidenced proposals. Introducing a named person is not
 // a control handoff. Plans never become completed events just by being selected.
 function applyEffects(original, effects, { prose, input, beatId, lookup = () => null }) {
@@ -139,6 +156,11 @@ function applyEffects(original, effects, { prose, input, beatId, lookup = () => 
     keys(effect, ['op', 'fact', 'id', 'evidence', 'known_by', 'amount', 'character', 'text','claim_kind','source_kind','resolution_disposition'], 'Story effect');
     const evidence = text(effect.evidence, 'Effect evidence', 1000);
     if (!prose.includes(evidence) && !input.text.includes(evidence)) fail('A state change has no direct evidence in this beat.', 'INVALID_STORY_REPLY', 502);
+    // Matching words in an editorial direction or narrator prose do not
+    // authorize a voluntary choice by the player's character.
+    const ownedInput = ['act', 'say'].includes(input.kind) &&
+      input.character_id === state.control.character_id &&
+      effect.source_kind === 'submitted_input' && input.text.includes(evidence);
     if (effect.op === 'introduce') {
       const [character] = normalizeCast([effect.character]);
       if (state.cast.length >= LIMITS.cast || state.cast.some((entry) => entry.id === character.id || entry.name.toLowerCase() === character.name.toLowerCase())) fail('A cast introduction duplicates a person or exceeds the cast limit.', 'INVALID_STORY_REPLY', 502);
@@ -148,11 +170,13 @@ function applyEffects(original, effects, { prose, input, beatId, lookup = () => 
     } else if (effect.op === 'remember') {
       const fact = normalizeFact({...effect.fact,...(effect.claim_kind?{claim_kind:effect.claim_kind}:{})}, state.cast.map((entry) => entry.id), { evidenceBeatId: beatId });
       if (state.facts.some((entry) => entry.id === fact.id) || lookup(fact.id, true)) fail('A new fact cannot overwrite existing truth.', 'INVALID_STORY_REPLY', 502);
-      if (['commitment', 'relationship'].includes(fact.kind) && fact.actor_id === state.control.character_id && state.control.character_id && !input.text.includes(evidence)) {
-        fail('The narrator cannot invent a commitment or relationship for an inhabited character.', 'OWNED_CHARACTER_BOUNDARY', 502);
+      checkSubmittedRecord(effect, fact, input);
+      if (['commitment', 'relationship', 'goal'].includes(fact.kind) && fact.actor_id === state.control.character_id && state.control.character_id && !ownedInput) {
+        fail('The narrator cannot invent a commitment, goal or relationship for an inhabited character.', 'OWNED_CHARACTER_BOUNDARY', 502);
       }
       state.facts.push(fact);
-      changes.push({ op: 'remember', fact });
+      // A later effect on this beat must not change the earlier source record.
+      changes.push({ op: 'remember', fact: structuredClone(fact) });
     } else {
       let fact = state.facts.find((entry) => entry.id === effect.id);
       if (!fact) { const recalled = lookup(effect.id); if (recalled) { fact = structuredClone(recalled); state.facts.push(fact); } }
@@ -162,10 +186,14 @@ function applyEffects(original, effects, { prose, input, beatId, lookup = () => 
         : fact.evidence_beat_id;
       if (effect.op === 'develop') {
         if (fact.kind !== 'relationship') fail('Only an existing relationship can develop; established world truth cannot be rewritten.', 'INVALID_STORY_REPLY', 502);
-        if (fact.actor_id === state.control.character_id && state.control.character_id && !input.text.includes(evidence)) fail('The narrator cannot change an inhabited character\'s feelings or expectations.', 'OWNED_CHARACTER_BOUNDARY', 502);
+        checkSubmittedRecord(effect, fact, input);
+        if (fact.actor_id === state.control.character_id && state.control.character_id && !ownedInput) fail('The narrator cannot change an inhabited character\'s feelings or expectations.', 'OWNED_CHARACTER_BOUNDARY', 502);
         fact.text = text(effect.text, 'Relationship development', 1500);
-      } else if (effect.op === 'resolve') fact.status = 'resolved';
-      else if (effect.op === 'reveal') {
+      } else if (effect.op === 'resolve') {
+        if (fact.kind === 'goal' && fact.status === 'resolved')
+          fail('An already resolved goal cannot be resolved again.', 'INVALID_STORY_REPLY', 502);
+        fact.status = 'resolved';
+      } else if (effect.op === 'reveal') {
         if (!Array.isArray(effect.known_by) || effect.known_by.some((id) => !state.cast.some((entry) => entry.id === id))) fail('A revelation references unknown characters.');
         fact.visibility = 'public';
         if(fact.campaign_section==='secrets')fact.campaign_section='knowledge';
