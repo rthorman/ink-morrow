@@ -272,7 +272,7 @@ recreated at each surface.
 ## Fresh storage and startup order
 
 The release identifies itself as 5.0.0, database family ink-morrow-5,
-schema 29 and SQLite application ID 0x494D3530. Package identities agree across
+schema 30 and SQLite application ID 0x494D3530. Package identities agree across
 root, backend, frontend and E2E. Playable saves separately identify their own
 format and version; these are not interchangeable schema numbers.
 
@@ -527,3 +527,5 @@ cast ownership. Catalogue edits cannot rewrite a running story.
 Branch-local visuals target cover, world, Scribe or a current cast identity.
 Historical assets remain available to rewind and saves. Books include the current
 cover and passage illustrations, not reference portraits or private setup notes.
+
+Schema 30 stores evidence repairs against the original paid request. Changing the game revision expires held drafts. Local acceptance validates the entire response and attaches the beat to the original charge in one SQLite transaction.

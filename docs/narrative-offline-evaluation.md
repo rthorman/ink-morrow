@@ -47,3 +47,15 @@ another purchase, the same turn recording both an intention and its
 narrated failure, source preservation on save copying, and returning to a
 fork before a nomination. Default quality stays off. No live evaluation,
 new model role or background generation is part of these tests.
+
+
+## Live reading and truncation comparison
+
+Use one frozen synthetic opening and one reader direction. Run the same branch
+snapshot for each condition. Hold model, temperature, word target and reviewer
+settings fixed. Cross default versus low reasoning with the original and raised
+output allowances. Record actual output allowance, elapsed seconds, provider
+completion tokens, visible prose words, and whether the turn entered the branch.
+Keep rejected drafts separate. Compare endings with speaker labels hidden and
+ask which action changed the next character’s options. Report attempts and
+variation before attributing a difference to either setting.

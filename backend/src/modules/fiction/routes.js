@@ -140,6 +140,11 @@ function createFictionRouter({ store, service, providers = null, media, publicat
     const reasoningEffort=parseReasoningEffort(req.body.reasoning_effort);if(req.body.reasoning_effort!=null&&!reasoningEffort)fail('Unsupported reasoning effort.');
     res.json({plan:service.preparePlan({gameId:req.params.id,expectedRevision:req.body.expected_revision,targetBranchId:req.body.target_branch_id,expectedHeadBeatId:req.body.expected_head_beat_id,input:req.body.input,model:req.body.model===undefined?undefined:text(req.body.model,'Model',300),reasoningEffort,providerId:req.body.provider_id===undefined?null:text(req.body.provider_id,'Provider',80)})});
   });
+  router.post('/api/fiction/:id/passage-repairs/:request', (req, res) => {
+    keys(req.body, ['expected_revision', 'edit', 'action', 'quote'], 'Passage repair');
+    const result = service.recover(req.params.id, req.params.request, revision(req), req.body.edit, req.body.action, req.body.quote);
+    res.json({ ...result, story: expose(store.view(req.params.id)) });
+  });
   router.post('/api/fiction/:id/replies', async (req, res, next) => {
     try {
       keys(req.body, ['expected_revision', 'idempotency_key', 'input', 'model', 'reasoning_effort', 'provider_id', 'quality_review','operation_plan_id','target_branch_id','expected_head_beat_id'], 'Continue story');

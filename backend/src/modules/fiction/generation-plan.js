@@ -52,7 +52,7 @@ function createGenerationPlans({ db, providers }) {
       candidateBytes +
       Buffer.byteLength(JSON.stringify(intent.text), 'utf8') * 2 +
       4096;
-    const output = Math.min(
+    const minimumOutput = Math.min(
       16000,
       Math.max(
         reasoningEffort && reasoningEffort !== 'none' ? 6000 : 2400,
@@ -68,6 +68,12 @@ function createGenerationPlans({ db, providers }) {
       );
     const draftCapacity = selectedCapacity('scribe');
     const roles = reviewRoles(purchase.mode);
+    // Use spare capacity for reasoning without evicting additional story history.
+    const extraRoom = draftCapacity.context_tokens - bytes - (roles.length
+      ? candidateBytes * 4 + reviewCandidateBytes * 2 + 40000 + 2048 : 0);
+    const desiredOutput = intent.kind === 'ask' ? minimumOutput
+      : Math.min(32768, Math.max(reasoningEffort && reasoningEffort !== 'none' ? 16384 : 12288, creative.length.target * 16 + 3200));
+    const output = Math.max(minimumOutput, Math.min(desiredOutput, draftCapacity.output_tokens, extraRoom));
     let inputCeiling = draftCapacity.context_tokens - output;
     for (const role of roles)
       inputCeiling = Math.min(

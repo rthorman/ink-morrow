@@ -239,6 +239,19 @@ Then, if useful, compare optional review separately. A second model can share th
 first one's mistakes; one attractive sample is not certification. No live model
 ranking or literary-quality improvement has been established by release tests.
 
+With quality review off, a complete passage with a missing evidence quote can be
+held at the current moment. Open **Review unsaved passage** beside Continue.
+Read the proposed change and copy the exact supporting words from the indicated
+source. Use **Save without this memory** to omit an optional public fact. A
+ruling or resource change still needs evidence. Saving, validating and discarding
+are local actions. Moving the story to a new revision expires pending repairs.
+
+The paid review shows the model’s actual token allowance. For narration the
+app requests at least 12,288 tokens when capacity allows, or 16,384 with
+explicit reasoning enabled. Long passages can receive up to 32,768. These
+tokens also cover reasoning and structured output. The word target still
+controls the intended reading length. A truncated reply can incur a charge.
+
 ## Optional consistency quality
 
 Standard play is the default: one storyteller call for each new passage or Ask.

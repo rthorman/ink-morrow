@@ -11,6 +11,7 @@ const { runQuality, reviewRoles } = require('./quality');
 const {assemble,ordinaryQuote,validateEffectSources}=require('./narrative-assembly');
 const {createGenerationPlans}=require('./generation-plan');
 const { compileContext } = require('./context-compiler');
+const { evidenceField, prepareRecovery, editEvidence } = require('./passage-recovery');
 const { qualityPlan } = require('./quality-plan');
 
 function createFictionService({ store, chatCompletion, archivistCompletion = null, providers = null, db = null }) {
@@ -28,7 +29,7 @@ function createFictionService({ store, chatCompletion, archivistCompletion = nul
         participationDirection(intent),
         paceDirection(state.pacing),
         'Never invent an inhabited character’s decisions, words, thoughts, commitments, feelings or completed actions. Narrate only the authorized contribution and its credible consequences. Earlier moment-scoped directions do not persist.',
-        'Make voices distinct through what people notice, leave unsaid and do under pressure. Let expertise show in a practical choice. A quiet response is enough. Avoid forced quests, cliffhangers and routine closing questions.',
+        'Before writing a reply, consider what this person alone noticed, what they want here and what they would leave unsaid. Let expertise change a practical choice. When a gesture or line settles a quiet exchange, let it end there. Trust the reader to recognize its meaning. A quiet response is enough. Avoid forced quests, cliffhangers and routine closing questions.',
         'Ordinary second-person dialogue within the cast is allowed. Earlier text labelled a character speaking “to you” is an aside outside the fiction. It gives no in-world knowledge or evidence.',
         wall.allowed
           ? 'An optional fitting fourth-wall address belongs entirely in aside:{character_id,text}, with an eligible character and at most 600 characters. Respect the selected frequency. Never use it to expose secrets, change facts, grant a challenge, weaken a refusal, or pressure the reader to continue or spend money.'
@@ -86,12 +87,34 @@ function createFictionService({ store, chatCompletion, archivistCompletion = nul
     if (savedProse.length > LIMITS.prose) fail('The passage and fourth-wall address exceed the story limit.', 'INVALID_STORY_REPLY', 502);
     if (decision) {
       keys(parsed.resolution, ['outcome', 'evidence'], 'Resolution');
-      const evidence = text(parsed.resolution.evidence, 'Resolution evidence', 1000);
-      if (parsed.resolution.outcome !== decision.outcome || !prose.includes(evidence)) fail('The narrator did not honour the adjudicated outcome. Nothing was added.', 'INVALID_STORY_RESOLUTION', 502);
+      if (parsed.resolution.outcome !== decision.outcome) fail('The narrator did not honour the adjudicated outcome. Nothing was added.', 'INVALID_STORY_RESOLUTION', 502);
+      try {
+        evidenceField(parsed.resolution.evidence, prose, { kind: 'resolution' });
+      } catch (error) {
+        prepareRecovery(error, parsed, intent, decision, savedProse);
+        throw error;
+      }
     }
     if (intent.kind === 'ask' && (!Array.isArray(parsed.effects) || parsed.effects.length)) fail('A clarification cannot advance story state.', 'INVALID_STORY_REPLY', 502);
     if(!Array.isArray(parsed.effects))fail('The narrator must return an effects array.','INVALID_STORY_REPLY',502);
-    const effects=modern||protocol===2?validateEffectSources(parsed.effects,{prose,intent,performance:parsed.speech_performance,protocol,modern,lookup}):parsed.effects;
+    if (parsed.effects.length > 12) fail('A scene may have at most twelve state changes.', 'INVALID_STORY_REPLY', 502);
+    let effects;
+    try {
+      if (modern || protocol === 2) {
+        effects = validateEffectSources(parsed.effects,
+          { prose, intent, performance: parsed.speech_performance, protocol, modern, lookup });
+      } else {
+        effects = parsed.effects;
+        for (const [index, effect] of effects.entries()) {
+          if (!effect || typeof effect !== 'object') fail('Each story effect must be an object.');
+          const source = effect.source_kind === 'submitted_input' ? intent.text : prose;
+          evidenceField(effect.evidence, source, { kind: 'effect', index });
+        }
+      }
+    } catch (error) {
+      prepareRecovery(error, parsed, intent, decision, savedProse);
+      throw error;
+    }
     for(const effect of effects)if((effect.source_kind||'narration')==='narration'&&!ordinaryQuote(assembled.manifest,savedProse,effect.evidence.trim()))fail('Primary evidence must lie within ordinary narration, outside inserted speech and asides.','INVALID_EFFECT_SOURCE',502);
     const sourceState=modern||protocol===2||parsed.scene!==undefined||parsed.speech_performance?store.upgradeState(context.game.id,context.state):context.state;
     const { state, changes } = applyEffects(sourceState, effects, { prose, input: intent, beatId, lookup });
@@ -188,12 +211,24 @@ function createFictionService({ store, chatCompletion, archivistCompletion = nul
       // Provider output validation is a bad upstream response, not a user's
       // input mistake. Preserve the actual known charge even when no beat saves.
       if (usage.billedAttempts && error.statusCode === 400) { error.statusCode = 502; error.code = 'INVALID_STORY_REPLY'; }
-      store.failRequest(request.id, error.code || 'STORY_REQUEST_FAILED', usage);
+      const recovery = context.state.quality_mode === 'off' && error.recovery;
+      delete error.recovery;
+      store.failRequest(request.id, error.code || 'STORY_REQUEST_FAILED', usage, recovery);
       error.billedAttempts = usage.billedAttempts;
       error.costUsd = usage.costUsd;
       error.knownCostUsd = usage.knownCostUsd; error.unknownAttempts = usage.unknownAttempts;
       throw error;
     }
+  }
+  function recover(gameId, requestId, revision, edit, action, quote) {
+    return store.recoverPassage(gameId, requestId, revision, edit, action, (context, draft) => {
+      editEvidence(draft, action, quote);
+      const intent = draft.input;
+      const lookup = (id, removed = false) => store.memory.get(gameId, context.branch.head_beat_id, id, removed);
+      const decision = adjudicate(context.state, intent, lookup, fail);
+      const plan = chooseScene(context.game, context.state, intent);
+      return validateNarration(JSON.stringify(draft.parsed), context, intent, plan, decision, randomUUID(), lookup).beat;
+    });
   }
   function reviewChallenge(gameId, expectedRevision, input) {
     const context = store.current(gameId);
@@ -212,7 +247,7 @@ function createFictionService({ store, chatCompletion, archivistCompletion = nul
     const plan=chooseScene(context.game,context.state,intent);const messages=buildMessages(context,intent,plan,decision);
     return generationPlans.prepare(generationPlans.build(context,intent,messages,{model,reasoningEffort,providerId}));
   }
-  return { reply, buildMessages, reviewChallenge,preparePlan };
+  return { reply, recover, buildMessages, reviewChallenge,preparePlan };
 }
 
 module.exports = { createFictionService };

@@ -1,7 +1,7 @@
 # Ink Morrow 5.0 PDF documentation library
 
 The current set is the **5.0 Edition**, regenerated at the final recovery checkpoint.
-All six books cover schema 29, B5 Gallery, B6 listening, B7 frozen books/Bookshelf/
+All six books cover schema 30, B5 Gallery, B6 listening, B7 frozen books/Bookshelf/
 reading copies, and source-grounded narrative guidance. The temporary PDF deferral
 has ended. Current runtime/formats are the target; backwards compatibility is not
 an acceptance requirement. Live literary quality, real Android acceptance and

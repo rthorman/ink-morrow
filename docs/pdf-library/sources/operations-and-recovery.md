@@ -149,7 +149,7 @@ not reader-safe books or full installation backups.
 
 ## B4 editorial operating checkpoint
 
-Current storage is schema 29; B4 introduced schema 26. Public version remains 5.0.0 in `ink-morrow-5`.
+Current storage is schema 30; B4 introduced schema 26. Public version remains 5.0.0 in `ink-morrow-5`.
 Migration 24/25 and historical snapshots are preserved. Existing episode-based book
 layout stays virtual until explicit adoption. No deployment or live migration is
 performed by this development batch; retain the normal consistent-backup procedure
@@ -173,7 +173,7 @@ of editorial grouping.
 
 ## B3 operating checkpoint
 
-Current storage is schema 29; B3 introduced schema 25 in the existing `ink-morrow-5` family; application
+Current storage is schema 30; B3 introduced schema 25 in the existing `ink-morrow-5` family; application
 5.0.0 and its isolated data directory remain. Migration 25 appends creative
 revision/source/plan tables and preserves migration 24 and older ledgers. Take the
 usual stopped/consistent backup before upgrading an owner installation; rollback

@@ -215,6 +215,37 @@ export function createFictionApp({ api, dialogs, providerPanel = null }) {
     }
   }
 
+  function renderPassageRepairs(story) {
+    const root = $('fictionPassageRepairs');
+    root.replaceChildren();
+    for (const draft of story.passage_repairs || []) {
+      const details = el('details');
+      details.append(el('summary', 'Review unsaved passage'), ...draft.prose.split(/\n\s*\n/).map(paragraph => el('p', paragraph)),
+        el('p', draft.label + ' needs an exact quote from ' + draft.source + '.'),
+        el('p', 'Saving or discarding this draft uses no AI calls.'));
+      if (draft.description) details.append(el('p', draft.description));
+      if (draft.submitted) details.append(el('blockquote', draft.submitted));
+      const evidence = field('Exact supporting words', 'textarea', '', { maxLength: 1000 });
+      async function submit(action) {
+        let saved;
+        const result = await runMediaAction(async () => {
+          if (current.id !== story.id || current.revision !== story.revision) throw Error('Refresh this story before reviewing the passage.');
+          const data = await api(`/fiction/${story.id}/passage-repairs/${draft.id}`, 'POST', {
+            expected_revision: story.revision, edit: draft.edit, action,
+            ...(action === 'quote' && { quote: evidence.control.value }),
+          });
+          saved = data.saved;
+          return data;
+        });
+        if (result.ok) status(saved ? 'Passage saved using the original purchase.'
+          : action === 'discard' ? 'Unsaved passage discarded.' : 'Review the next evidence field before saving.');
+      }
+      details.append(evidence.wrapper, button('Apply quote and validate', () => submit('quote')));
+      if (draft.can_omit) details.append(button('Save without this memory', () => submit('omit')));
+      details.append(button('Discard unsaved passage', () => submit('discard')));
+      root.append(details);
+    }
+  }
   function renderStory(story, { forceLatest = false } = {}) {
     listening?.sync(story);
     const beforeCursor = shownBeatId; const beforePosition = workspace?.position();
@@ -227,6 +258,7 @@ export function createFictionApp({ api, dialogs, providerPanel = null }) {
     if (latestChanged && !forceLatest) $('workspaceNewPassage').hidden = false;
     if (forceLatest) $('workspaceNewPassage').hidden = true;
     current = story;
+    renderPassageRepairs(story);
     $('fictionStoryTitle').textContent = story.title;
     const visuals = story.state.visuals || [];
     $('fictionCover').replaceChildren();

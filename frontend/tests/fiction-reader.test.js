@@ -25,6 +25,21 @@ describe('5.0 reader-director interface', () => {
   });
   afterEach(() => app?.dispose());
 
+  test('recovers the displayed draft locally without buying a continuation', async () => {
+    const held = { ...story(), passage_repairs: [{ id: 'paid-request', edit: 2, prose: 'Jo frees the balm.',
+      label: 'State change 1 (remember)', source: 'the narration', description: 'The balm survived.', can_omit: true }] };
+    api.mockImplementation(async (path, method) => ({ story: method === 'POST' ? story() : held }));
+    await app.start();
+    const root = document.getElementById('fictionPassageRepairs');
+    expect(root.textContent).toContain('Jo frees the balm.');
+    [...root.querySelectorAll('button')].find(b => b.textContent === 'Save without this memory').click();
+    await tick();
+    expect(api).toHaveBeenCalledWith('/fiction/one/passage-repairs/paid-request', 'POST',
+      { expected_revision: 1, edit: 2, action: 'omit' });
+    expect(dialogs.confirmPaid).not.toHaveBeenCalled();
+    expect(root.textContent).toBe('');
+  });
+
   test('does no private reads before unlock and requires no avatar', async () => {
     expect(api).not.toHaveBeenCalled();
     await app.start();

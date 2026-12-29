@@ -152,7 +152,7 @@ not reader-safe books or full installation backups.
 
 ## B4 editorial verification
 
-Read recovery/B4-DELIVERY.md. Public version remains 5.0.0; B4 introduced schema 26 in an immutable migration module; current schema is 29. Preserve migration 24/25 and frozen save-v1 bytes.
+Read recovery/B4-DELIVERY.md. Public version remains 5.0.0; B4 introduced schema 26 in an immutable migration module; current schema is 30. Preserve migration 24/25 and frozen save-v1 bytes.
 Genuine synthetic schema-25/B3-save fixtures were captured before B4; compare ledger,
 initial-state and beat bytes and inject rollback/reopen failure during migration 26.
 Verify current-format adoption and save-copy. Older fixtures remain historical evidence, not a backwards-compatibility obligation.
@@ -177,7 +177,7 @@ are regenerated together at this final recovery checkpoint.
 
 ## B3 verification and documentation policy
 
-Read recovery/B3-DELIVERY.md and CONTINUATION.md. Current storage is schema 29; public
+Read recovery/B3-DELIVERY.md and CONTINUATION.md. Current storage is schema 30; public
 version remains 5.0.0. Never modify published migration 24 or frozen save-v1 modules.
 The genuine synthetic schema-24 database/baseline and B2-v2 save were captured
 before B3 implementation; keep them alongside original schema-23/v1 fixtures.
@@ -298,7 +298,7 @@ different browser engine or human session was tested when only mocks ran.
 
 ## Data and concurrency qualification
 
-The current family is ink-morrow-5, schema 29. Fresh creation, supported migration,
+The current family is ink-morrow-5, schema 30. Fresh creation, supported migration,
 repeat startup, rollback, ledger integrity, future-family refusal and source-file
 preservation need independent tests. Never edit a migration checksum merely to
 make a valuable database open.

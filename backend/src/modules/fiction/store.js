@@ -17,6 +17,7 @@ const { createEvidence } = require('./evidence');
 function createFictionStore(db) {
   const memory = createMemory(db);
   const narrativeMemory=require('./narrative-memory').createNarrativeMemory(db);
+  const hasRepairs = Boolean(db.prepare("SELECT name FROM sqlite_master WHERE name='fiction_passage_repairs'").get());
   const hasEditorial=Boolean(db.prepare("SELECT name FROM sqlite_master WHERE name='fiction_editorial_revisions'").get());
   const hasCreative=Boolean(db.prepare("SELECT name FROM sqlite_master WHERE name='fiction_config_revisions'").get());
   const hasEvidence = Boolean(db.prepare("SELECT name FROM sqlite_master WHERE name='fiction_effect_evidence'").get());
@@ -72,6 +73,9 @@ function createFictionStore(db) {
     return {
       id: g.id, title: g.title, premise: g.premise, genre: g.genre, revision: g.revision,
       active_branch_id: b.id, head_beat_id: b.head_beat_id, state: publicState(effectiveState(g.id,state)),
+      ...(hasRepairs && { passage_repairs: db.prepare(
+        "SELECT request_id, edit, json_extract(draft_json,'$.preview') AS preview FROM fiction_passage_repairs WHERE game_id=? ORDER BY rowid DESC LIMIT 8"
+      ).all(id).map(row => ({ id: row.request_id, edit: row.edit, ...JSON.parse(row.preview) })) }),
       branches: db.prepare('SELECT id, name, head_beat_id, fork_beat_id, parent_branch_id FROM fiction_branches WHERE game_id = ? ORDER BY created_at, rowid').all(id),
       beats: rows.map(publicBeat), has_earlier: Boolean(rows[0]?.parent_id),
       pending: Boolean(db.prepare("SELECT id FROM fiction_requests WHERE game_id = ? AND status = 'pending'").get(id)),
@@ -368,9 +372,48 @@ function createFictionStore(db) {
       append(context, { kind: 'correction', summary: 'An illustration description was corrected.', state });
     });
   }
-  function failRequest(requestId, code, usage = {}) {
-    db.prepare("UPDATE fiction_requests SET status = CASE WHEN status = 'pending' THEN 'failed' ELSE status END, error_code = coalesce(error_code, ?), model = ?, cost_usd = ?, billed_attempts = ?, finished_at = CURRENT_TIMESTAMP WHERE id = ? AND status != 'succeeded'")
-      .run(code, usage.model ?? null, usage.costUsd ?? null, usage.billedAttempts ?? 0, requestId);
+  function failRequest(requestId, code, usage = {}, recovery = null) {
+    return transaction(() => {
+      if (hasRepairs && recovery) {
+        db.prepare(`INSERT INTO fiction_passage_repairs(request_id,game_id,draft_json)
+          SELECT r.id,r.game_id,? FROM fiction_requests r JOIN fiction_games g ON g.id=r.game_id
+          WHERE r.id=? AND r.status='pending' AND g.revision=r.expected_revision`)
+          .run(JSON.stringify(recovery), requestId);
+      }
+      db.prepare("UPDATE fiction_requests SET status = CASE WHEN status = 'pending' THEN 'failed' ELSE status END, error_code = coalesce(error_code, ?), model = ?, cost_usd = ?, billed_attempts = ?, finished_at = CURRENT_TIMESTAMP WHERE id = ? AND status != 'succeeded'")
+        .run(code, usage.model ?? null, usage.costUsd ?? null, usage.billedAttempts ?? 0, requestId);
+    });
+  }
+  function recoverPassage(id, requestId, revision, edit, action, repair) {
+    return transaction(() => {
+      const row = db.prepare(`SELECT r.status,r.beat_id,r.expected_revision,r.branch_id,d.edit,d.draft_json
+        FROM fiction_requests r LEFT JOIN fiction_passage_repairs d ON d.request_id=r.id
+        WHERE r.game_id=? AND r.id=?`).get(id, requestId);
+      if (row?.status === 'succeeded') return { saved: true, beat_id: row.beat_id };
+      if (!row?.draft_json) fail('This passage repair is no longer available.', 'PASSAGE_REPAIR_STALE', 409);
+      const context = current(id);
+      assertRevision(context.game, revision);
+      assertIdle(id);
+      if (context.branch.id !== row.branch_id || revision !== row.expected_revision || row.edit !== edit)
+        fail('The story or pending repair changed. Refresh before continuing.', 'PASSAGE_REPAIR_STALE', 409);
+      if (action === 'discard') {
+        db.prepare('DELETE FROM fiction_passage_repairs WHERE request_id=?').run(requestId);
+        return { saved: false };
+      }
+      const draft = JSON.parse(row.draft_json);
+      let result;
+      try { result = repair(context, draft); }
+      catch (error) {
+        if (!error.recovery || JSON.stringify(error.recovery.field) === JSON.stringify(draft.field) && action !== 'omit') throw error;
+        db.prepare('UPDATE fiction_passage_repairs SET draft_json=?,edit=edit+1 WHERE request_id=?')
+          .run(JSON.stringify(error.recovery), requestId);
+        return { saved: false };
+      }
+      const beatId = append(context, result);
+      db.prepare("UPDATE fiction_requests SET status='succeeded',beat_id=?,error_code=NULL WHERE id=?")
+        .run(beatId, requestId);
+      return { saved: true, beat_id: beatId };
+    });
   }
   function reconcile() {
     return transaction(() => {
@@ -402,7 +445,7 @@ function createFictionStore(db) {
     ...(calls.usage(request.id).calls ? { known_cost_usd: calls.usage(request.id).knownCostUsd, unknown_attempts: calls.usage(request.id).unknownAttempts, calls: calls.rows(request.id) } : {}) });
   const creativeRecords=hasCreative?createCreativeCollections({db,current,transaction,assertRevision,assertIdle,append,isAncestor,memory,view}):null;
   function effectiveState(id,state){return creativeRecords?creativeRecords.effective(id,state):state;}
-  return { narrativeMemory,hasEditorial, editorialValue, creativeRecords,upgradeState:(id,state,newStory=false)=>creativeRecords?creativeRecords.upgrade(id,state,newStory):state,effectiveState,narrativeRows,create, list, recall, evidence, recap, view, current, stateAt, memory, evidenceRecords, calls, assertRequestCurrent, historyRows, publicationRows, fork, selectBranch, control, correct, episode, preferences, addCast, beginRequest, dispatchRequest, completeRequest, failRequest, reconcile, requestResult, publicBeat, illustrate, illustrationTarget, removeIllustration, describeIllustration, referenceTarget, visualize, editVisual };
+  return { narrativeMemory,hasEditorial, editorialValue, creativeRecords,upgradeState:(id,state,newStory=false)=>creativeRecords?creativeRecords.upgrade(id,state,newStory):state,effectiveState,narrativeRows,create, list, recall, evidence, recap, view, current, stateAt, memory, evidenceRecords, calls, assertRequestCurrent, historyRows, publicationRows, fork, selectBranch, control, correct, episode, preferences, addCast, recoverPassage, beginRequest, dispatchRequest, completeRequest, failRequest, reconcile, requestResult, publicBeat, illustrate, illustrationTarget, removeIllustration, describeIllustration, referenceTarget, visualize, editVisual };
 }
 
 module.exports = { createFictionStore };

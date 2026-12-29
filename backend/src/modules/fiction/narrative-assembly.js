@@ -1,4 +1,5 @@
 'use strict';
+const { evidenceField } = require('./passage-recovery');
 const { createHash } = require('node:crypto');
 const { keys, text, fail } = require('./model');
 const sha = (value) => createHash('sha256').update(value, 'utf8').digest('hex');
@@ -246,22 +247,14 @@ function validateEffectSources(
   // A later operation can refer to an earlier remember on this beat.
   // Never look ahead to a proposed fact that has not been introduced yet.
   const remembered = new Map();
-  return effects.map((effect) => {
-    const quote = text(effect.evidence, 'Effect evidence', 1000);
-    let source =
-      effect.source_kind ||
-      (prose.includes(quote) ? 'narration' : 'submitted_input');
-    if (
-      !['narration', 'submitted_input'].includes(source) ||
-      (source === 'narration'
-        ? !prose.includes(quote)
-        : !intent.text.includes(quote))
-    )
-      fail(
-        'An effect needs its declared exact ordinary source.',
-        'INVALID_EFFECT_SOURCE',
-        502,
-      );
+  return effects.map((effect, index) => {
+    if (!effect || typeof effect !== 'object') fail('Each story effect must be an object.', 'INVALID_EFFECT_SOURCE', 502);
+    const source = effect.source_kind ||
+      (typeof effect.evidence === 'string' && prose.includes(effect.evidence.trim()) ? 'narration' : 'submitted_input');
+    if (!['narration', 'submitted_input'].includes(source))
+      fail('An effect needs its declared exact ordinary source.', 'INVALID_EFFECT_SOURCE', 502);
+    evidenceField(effect.evidence, source === 'narration' ? prose : intent.text,
+      { kind: 'effect', index });
     const claim =
       effect.claim_kind || (protocol === 2 ? null : 'legacy-unspecified');
     if (
