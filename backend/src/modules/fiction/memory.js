@@ -1,4 +1,5 @@
 'use strict';
+const { selectAttention } = require('./memory-attention');
 
 // Snapshots hold a working set, never the only copy of history. Initial facts
 // and every subsequent change remain in immutable game/beat records.
@@ -35,6 +36,26 @@ function createMemory(db) {
     UNION ALL SELECT fact_json,op,2147483647,ordinal FROM fiction_fact_events WHERE game_id=? AND beat_id IS NULL
   ), ranked AS (SELECT *,row_number() OVER (PARTITION BY json_extract(fact,'$.id') ORDER BY depth,ordinal DESC) AS n FROM versions)`;
   const cte = db.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name='fiction_fact_events'").get() ? projected : legacy;
+  // One ordered projection supplies all attention categories. A second
+  // pass for cue frequencies is needed only for a non-empty direction.
+  function attention(gameId, headId, options) {
+    // Apply visibility after ranking. An old public version of a private
+    // or retired record must not reappear in a reader clarification.
+    const visible = options.publicOnly ? "AND json_extract(fact, '$.visibility') = 'public'" : '';
+    const sql = `${cte} SELECT fact FROM ranked WHERE n = 1 AND op != 'remove' ${visible} ORDER BY depth, ordinal DESC`;
+    const statement = db.prepare(sql);
+    const args = [gameId, headId, gameId, gameId];
+    if (statement.iterate) return selectAttention(() => statement.iterate(...args), options);
+    // Node's earliest node:sqlite releases expose all() without iterate().
+    const page = db.prepare(`${sql} LIMIT 512 OFFSET ?`);
+    return selectAttention(function* rows() {
+      for (let offset = 0; ; offset += 512) {
+        const batch = page.all(...args, offset);
+        yield* batch;
+        if (batch.length < 512) return;
+      }
+    }, options);
+  }
   function facts(gameId, headId, { query = '', id = null, kind = null, status = null, includeRemoved = false, publicOnly = false, limit = 32, offset = 0, visibility = null, actorIds = [], ids = [], campaignSection=null } = {}) {
     const words = [...new Set(query.toLowerCase().match(/[\p{L}]{3,}/gu) || [])].slice(0, 12);
     const match = words.length ? words.map(() => "CASE WHEN instr(lower(json_extract(fact, '$.text')), ?) > 0 THEN 3 ELSE 0 END").join(' + ') : '0';
@@ -55,7 +76,7 @@ function createMemory(db) {
       .all(gameId, headId, gameId, gameId, id, id, Number(includeRemoved), Number(publicOnly), kind, kind, status, status, visibility, visibility,campaignSection,campaignSection,campaignSection, Number(ids.length>0), JSON.stringify(ids.slice(0,128)), Number(publicOnly && words.length > 0), ...words, ...actors, ...actors, ...words, Math.max(1, Math.min(128, limit)), Math.max(0, Math.min(1000000, offset)));
     return rows.map((row) => ({ ...JSON.parse(row.fact), ...(row.op === 'remove' ? { retired: true } : {}) }));
   }
-  return { facts, get: (gameId, headId, id, includeRemoved = false) => facts(gameId, headId, { id, includeRemoved, limit: 1 })[0] || null };
+  return { facts, attention, get: (gameId, headId, id, includeRemoved = false) => facts(gameId, headId, { id, includeRemoved, limit: 1 })[0] || null };
 }
 
 module.exports = { compactFacts, createMemory };

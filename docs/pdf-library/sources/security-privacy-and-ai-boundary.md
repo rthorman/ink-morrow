@@ -18,6 +18,13 @@ the new exposure. They are never added to public recall, reader APIs, books or
 reading-copy documents. Complete cast/private motives remain narrator input, not
 character knowledge or permission to reveal secrets.
 
+Ask has a separate consent scope. Its storyteller and optional reviewers receive
+the question and reader context, including recent prose, public facts, visible
+cast descriptions and rulings. Hidden records, private motives, source quotes
+and proposed scenes stay out. Text already written into prose or supplied in
+the question can still disclose sensitive information. The Story-shaping and
+Living-world narration paths retain their broader reviewed scope.
+
 Physical presence, ownership/possession, significance, knowledge, claims and
 performed events remain separately qualified. A chapter handoff cannot promote a
 proposal or intention into a completed event, grant a challenge, move a character

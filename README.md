@@ -21,6 +21,12 @@ Both allow quiet cooperation, meaningful relationships and a satisfying place
 to stop. Nothing advances while you are away, except a request you already
 authorised finishing.
 
+Follow rotates suggestions across active promises and goals, leaving room for
+quiet scenes. Steer can bring an old decision back into focus by naming it.
+Ask outside the story uses reader-visible context and a separate paid review.
+It leaves the story unchanged. A spoken claim or attempted action still needs
+narrated evidence before it can establish an external result.
+
 Keep a cast whose memories, relationships and commitments carry forward. Shape
 chapters and volumes, collect illustrations, listen to saved passages, and turn
 a chosen story path into a book or a revocable reading link.

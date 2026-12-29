@@ -21,6 +21,13 @@ current-format source remapping and capacity rejection before purchase. Referenc
 creation checks seed preservation, one-call replay and no automatic template/story
 adoption. Existing narration/speech/ownership/quality contracts remain covered.
 
+Run the backend attention, opportunities, effect-authority and participation
+fixtures when changing the compiler. They cover retrieval behind 156 newer
+records, 48 Follow turns, a fork and playable copy, spoken claims, and the
+instructions received by the writer and reviewers. Check Ask against a mystery
+with an unrevealed solution. Measure selected evidence and approved calls.
+These fixtures use synthetic stores and scripted completions.
+
 The separate NARRATIVE-EVALUATION-PROTOCOL.md fixes cases, source/fixture/model
 settings, rolling chapters, budgets, retained failures, contradiction/repeated-remedy/
 initiative/payoff criteria and evaluator disagreement before observation. It is a

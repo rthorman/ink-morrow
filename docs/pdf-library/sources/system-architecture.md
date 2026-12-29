@@ -17,6 +17,13 @@ original evidence on the chosen ancestry. Initial facts and records without exac
 quotes are labelled accordingly; owner assertions, submitted input and narration
 remain distinct sources. No derived claim becomes a new canonical event.
 
+A single ordered projection supplies all attention categories. With a direction
+or ongoing focus, a first pass counts matching terms among the latest applicable
+facts. Whole Unicode terms that distinguish a record carry more weight. A second
+pass keeps bounded lists for each category, plus required foundations, bindings
+and nominated facts. With no cues only one pass runs. Ask filters visibility
+after choosing the latest version and omits private sources from the request.
+
 Past structured attempts are recovered from their producing beats, including a
 refusal superseded by later sufficient grounds. At most twelve relevant attempts
 are projected; only those selected states are expanded as JSON. Chapter context

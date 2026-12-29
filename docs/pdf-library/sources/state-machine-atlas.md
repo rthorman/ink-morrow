@@ -14,6 +14,13 @@ state engine. Follow/Steer and explicit Act/Say retain their ownership; Ask rema
 clarification without advancement or effects. One request in default quality Off,
 up to four with one reviewer or six with both, remains the declared ceiling.
 
+Follow rotates active public goals and promises within their own categories.
+The latest nomination on this path anchors the next choice in that category.
+The history retains twelve scenes. Branch copies keep the same nominations.
+A proposal cannot complete a goal. A narrated failure stays failed until an
+explicit correction. If Say inserts a line between two paragraphs, established
+scene evidence must still fit within one ordinary narration segment.
+
 Truth, current attention, knowledge, presence and possession remain distinct.
 Previous refusal/acceptance and relationship milestones inform the next choice;
 a purposeful repeated tactic is possible, while a rephrased rejected remedy is

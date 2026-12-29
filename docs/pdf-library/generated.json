@@ -1,31 +1,31 @@
 {
   "schema": 1,
-  "source_sha256": "b7f6a3b1c352f3bed76bb8eb8b795c7b15319c2051b646a2550421fcbb40bfe7",
+  "source_sha256": "fac623f72d70bf4b529171d4d50e90c4e0c24a668e7936527ca1296ba0c129b1",
   "source_count": 58,
   "outputs": {
     "docs/pdf/Ink-Morrow-5.0-User-Guide.pdf": {
-      "sha256": "de603bbb13fd48016257852441a1dca27de67589d94c21e9618451743934a165",
-      "bytes": 2044452
+      "sha256": "f235d1296083db198043c60cf9e16af603366a4170a65fbf16e6c7672f7996bd",
+      "bytes": 2072227
     },
     "docs/pdf/Ink-Morrow-5.0-Operations-and-Recovery-Handbook.pdf": {
-      "sha256": "75ca210a57f5012ec239bab7782c941f19bfe4d0c1de5a367fb202374ab99a83",
-      "bytes": 1724723
+      "sha256": "db817ac9e0e9a8be7af00088d25b2ecf43fcd0c73edec5daf27f450cf1b14ae9",
+      "bytes": 1781643
     },
     "docs/pdf/Ink-Morrow-5.0-System-Architecture.pdf": {
-      "sha256": "c8c5c7fe12881cc3fb71c489aeb8ff600e71be45d880faa14a29ecf1db573a75",
-      "bytes": 1581096
+      "sha256": "228a8cb7145a2229a878063de40901969a537ad14c7f99ae0b5486b16bb46adb",
+      "bytes": 1637497
     },
     "docs/pdf/Ink-Morrow-5.0-State-Machine-Atlas.pdf": {
-      "sha256": "34f0301a52b5bee449a6cb2b7c31330090d3155a463d63eb040b7dc5ff248d09",
-      "bytes": 1732910
+      "sha256": "914760e1e8c6ce0d882560b633d7824ff0312d6bd09daa3b2f15e1ba0a2f87ba",
+      "bytes": 1738298
     },
     "docs/pdf/Ink-Morrow-5.0-Security-Privacy-and-AI-Boundary.pdf": {
-      "sha256": "f631453a10af9493d7073a33708198c02f1ea0ab44727691ce67292d1177a280",
-      "bytes": 2695776
+      "sha256": "f17d88bb1f24ab8fa0c549041e2f4d77c54c503ac7aa77d5343bb5c01c5c8b86",
+      "bytes": 2753070
     },
     "docs/pdf/Ink-Morrow-5.0-Maintainer-Testing-and-Release-Handbook.pdf": {
-      "sha256": "24698be17e3e097f030e8a815b3d7a882069aee22901bc36dfa72f100e518b84",
-      "bytes": 2434380
+      "sha256": "5811670f83f824ab8303f34e9ac98da9743a07ae63cacb9d8f9cd6551ef75eb4",
+      "bytes": 2442205
     }
   }
 }

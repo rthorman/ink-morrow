@@ -136,6 +136,23 @@ test.describe('5.0 playable fiction', () => {
     expect(paid).toBe(0);
   });
 
+  test('clarification reviews the reader-visible scope and preserves a cancelled question', async ({ page }) => {
+    await startFixture(page);
+    let paid = 0;
+    await page.route('**/api/fiction/*/replies', async route => { paid++; await route.abort(); });
+    await openContribution(page);
+    await page.locator('#fictionInputKind').selectOption('ask');
+    await page.locator('#fictionDirection').fill('What did Iona see?');
+    await page.locator('#fictionSend').click();
+    const dialog = page.getByRole('dialog');
+    await expect(dialog).toContainText('public cast and facts');
+    await expect(dialog).not.toContainText('hidden world truth');
+    await expect(dialog).toContainText('One clarification');
+    await dialog.getByRole('button', { name: 'Cancel', exact: true }).click();
+    await expect(page.locator('#fictionDirection')).toHaveValue('What did Iona see?');
+    expect(paid).toBe(0);
+  });
+
   test('optional quality uses a separate paid review, names both roles and preserves cancelled direction', async ({ page }) => {
     await startFixture(page); let paid = 0;
     await page.route('**/api/fiction/*/replies', async (route) => { paid++; await route.fulfill({ status: 502, contentType: 'application/json', body: JSON.stringify({ error: 'Fixture: no live provider request.', billed_attempts: 0 }) }); });
