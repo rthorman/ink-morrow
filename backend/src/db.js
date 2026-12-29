@@ -1943,6 +1943,12 @@ const MIGRATIONS = Object.freeze([
   Object.freeze({version:27,name:'retained Gallery inventory and independent art purchases',checksumSource:fs.readFileSync(require.resolve('./modules/fiction/gallery-migration-v27'),'utf8'),up(db){galleryMigration.up(db);}}),
   Object.freeze({version:28,name:'immutable listening plans cached audio and sequential synthesis jobs',checksumSource:fs.readFileSync(require.resolve('./modules/fiction/listening-migration-v28'),'utf8'),up(db){listeningMigration.up(db);}}),
   Object.freeze({version:29,name:'frozen current fiction editions local render jobs and revocable reading copies',checksumSource:fs.readFileSync(require.resolve('./modules/fiction/publication-migration-v29'),'utf8'),up(db){publicationMigration.up(db);}}),
+  Object.freeze({
+    version: 30,
+    name: 'branch-bound narration evidence repairs',
+    checksumSource: fs.readFileSync(require.resolve('./modules/fiction/passage-migration-v30'), 'utf8'),
+    up(db) { require('./modules/fiction/passage-migration-v30').up(db); },
+  }),
 ]);
 
 if (MIGRATIONS[MIGRATIONS.length - 1].version !== DATABASE_SCHEMA_VERSION) {

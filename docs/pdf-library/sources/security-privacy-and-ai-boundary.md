@@ -172,7 +172,7 @@ Close/Back/room changes/Lock fence abandoned callbacks; incomplete offline edits
 are not called server saved. Book formats consume the same effective grouping and
 original prose/placed images; empty plans add no synthetic paragraphs. D1 wording
 editing, D2 conversion and D3 image conditioning remain disabled pending separate
-decisions. Current manuals cover schema 29, B5–B7 and source-grounded narrative guidance.
+decisions. Current manuals cover schema 30, B5–B7 and source-grounded narrative guidance.
 
 
 

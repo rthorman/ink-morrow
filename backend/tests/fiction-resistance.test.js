@@ -28,6 +28,27 @@ describe('fair resistance and durable working memory', () => {
     const result = await service.reply({ gameId: story.id, expectedRevision: story.revision, idempotencyKey: `request-${story.revision}`, input: { kind: 'steer', text, challenge_id: 'treasury', approach_id: approach } });
     story = result.story; return result;
   }
+  test('requires an exact ruling quote, preserves the original charge, and rejects a different outcome', async () => {
+    const bad = completed();
+    const raw = JSON.parse(bad.content);
+    raw.resolution.evidence = '';
+    calls.mockResolvedValueOnce({ ...bad, content: JSON.stringify(raw) });
+    await expect(attempt()).rejects.toThrow();
+    const [repair] = store.view(story.id).passage_repairs;
+    expect(repair.can_omit).toBe(false);
+    expect(() => service.recover(story.id, repair.id, story.revision, repair.edit, 'omit')).toThrow();
+    expect(service.recover(story.id, repair.id, story.revision, repair.edit, 'quote', 'refuses entry').saved).toBe(true);
+    const saved = store.view(story.id);
+    expect(saved.state.adjudications[0].outcome).toBe('refused');
+    expect(saved.spend.known_usd).toBe(0.01);
+    expect(calls).toHaveBeenCalledTimes(1);
+  });
+
+  test('a draft with the opposite ruling cannot be locally accepted', async () => {
+    calls.mockResolvedValueOnce(completed('granted'));
+    await expect(attempt()).rejects.toThrow('adjudicated outcome');
+    expect(store.view(story.id).passage_repairs).toEqual([]);
+  });
   test('twenty repetitions and paraphrases do not create twenty purchases or rerolls', async () => {
     await attempt();
     for (let i = 0; i < 20; i++) expect((await attempt('appeal', `Please, I insist. Attempt ${i}.`)).billed_attempts).toBe(0);

@@ -106,7 +106,13 @@ local reading, correction, upload, export and save/import do not buy generation.
 
 ## Storage and portable saves
 
-The current application is **5.0.0**, database family `ink-morrow-5`, schema **29**.
+The current application is **5.0.0**, database family `ink-morrow-5`, schema **30**.
+
+A missing evidence quote can be repaired beside Continue. Review the held passage
+and supply an exact quote or omit an optional public memory. Local recovery uses
+the original purchase. Narration can use spare model capacity for up to 32,768
+output tokens. The paid review shows the actual allowance before each purchase.
+
 The default database is `database-v5/ink-morrow-5.db`. Current runtime and formats
 are the supported target; backwards compatibility is not required. An existing
 4.x database is refused without adoption or rewriting its database or journal

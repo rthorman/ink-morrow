@@ -373,7 +373,7 @@ async function chatCompletionWithConfig(
   const useReasoningMaxTokens = Number.isInteger(reasoningMaxTokens) && reasoningMaxTokens >= 0
     ? Math.min(reasoningMaxTokens, 128000)
     : null;
-  let useMaxTokens = Number.isFinite(maxTokens) && maxTokens > 0 ? Math.min(Math.round(maxTokens), 16000) : cfg.maxTokens;
+  let useMaxTokens = Number.isFinite(maxTokens) && maxTokens > 0 ? Math.min(Math.round(maxTokens), strictBudget ? 32768 : 16000) : cfg.maxTokens;
   if (strictBudget && useReasoningEffort && useReasoningEffort!=='none' && useMaxTokens<6000)throw Object.assign(new Error('The reviewed reasoning budget is too small.'),{code:'STORY_BUDGET_CHANGED',statusCode:409});
   if (!strictBudget && useReasoningEffort && useReasoningEffort !== 'none') {
     // Reasoning tokens come out of the same budget: give the model room to think.
@@ -523,7 +523,7 @@ async function chatCompletionWithConfig(
           ? 'The model returned internal reasoning but no final answer. Nothing was saved - try again.'
           : `The model returned nothing but silence: no final answer${lastFinishReason ? ` (finish reason: ${lastFinishReason})` : ''}. Nothing was saved - try again.`
         : lastQualityProblem === 'truncated'
-          ? `The model's reply was cut off or incomplete${lastFinishReason ? ` (finish reason: ${lastFinishReason})` : ''}. Nothing was saved - try again, or lower the words-per-page setting.`
+          ? `The model's reply was cut off or incomplete${lastFinishReason ? ` (finish reason: ${lastFinishReason})` : ''}. The output allowance was ${useMaxTokens} tokens${sawUsage ? `; the provider reported ${completionTokens} completion tokens` : ''}. Nothing was saved. Review the passage length and model capacity before purchasing another attempt.`
           : 'The scribe kept answering in a different language. Nothing was saved \u2014 try again.'
     );
     err.statusCode = 502;

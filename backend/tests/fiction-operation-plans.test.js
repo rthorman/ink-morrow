@@ -6,6 +6,7 @@ const { createTestApp } = require('./helpers');
 describe('reviewed narration plan through production composition', () => {
   let fixture, story, roles, plan;
   beforeEach(async () => {
+    plan = undefined;
     axios.post.mockReset();
     axios.get.mockReset();
     fixture = createTestApp({
@@ -54,6 +55,79 @@ describe('reviewed narration plan through production composition', () => {
         input: { kind: 'follow' },
         ...(plan ? { operation_plan_id: plan.id } : {}),
       });
+  test.each(['quote', 'omit'])('recovers a paid memory evidence failure with %s and no second dispatch', async action => {
+    await limits();
+    plan = (await prepare()).body.plan;
+    expect(plan.stages[0].output_tokens).toBe(12288);
+    const prose = 'Jo frees the lemon balm.';
+    axios.post.mockResolvedValueOnce({ data: { choices: [{ finish_reason: 'stop', message: { content: JSON.stringify({
+      response_version: 2, prose, summary: prose,
+      effects: [{ op: 'remember', claim_kind: 'occurred-event', source_kind: 'narration',
+        fact: { id: 'balm', text: prose }, evidence: '' }],
+    }) } }] } });
+    expect((await purchase()).status).toBe(502);
+    const load = async () => (await request(fixture.app).get('/api/fiction/' + story.id)).body.story;
+    const pending = await load();
+    expect(pending.head_beat_id).toBe(story.head_beat_id);
+    const [draft] = pending.passage_repairs;
+    expect(draft).toMatchObject({ prose, can_omit: true });
+    const repair = (quote, edit = draft.edit) => request(fixture.app)
+      .post('/api/fiction/' + story.id + '/passage-repairs/' + draft.id)
+      .send({ expected_revision: story.revision, edit, action, quote });
+    expect((await repair(prose, 99)).status).toBe(409);
+    if (action === 'quote') expect((await repair('invented evidence')).status).toBeGreaterThanOrEqual(400);
+    const result = await repair(prose);
+    expect(result.body.saved).toBe(true);
+    const saved = result.body.story;
+    expect(saved.beats.at(-1).prose).toBe(prose);
+    expect(saved.state.facts.some(f => f.id === 'balm')).toBe(action === 'quote');
+    expect(saved.passage_repairs).toEqual([]);
+    expect(saved.spend).toEqual(pending.spend);
+    expect((await repair(prose)).body.beat_id).toBe(result.body.beat_id);
+    expect((await purchase()).body.reused).toBe(true);
+    expect(axios.post).toHaveBeenCalledTimes(1);
+  });
+
+  test('advancing the branch expires its held repair without purchasing another turn', async () => {
+    await limits();
+    plan = (await prepare()).body.plan;
+    axios.post.mockResolvedValueOnce({ data: { choices: [{ finish_reason: 'stop', message: { content: JSON.stringify({
+      response_version: 2, prose: 'Jo waits.', summary: 'A pause.',
+      effects: [{ op: 'remember', fact: { id: 'pause', text: 'Jo waits.' }, evidence: '', source_kind: 'narration', claim_kind: 'occurred-event' }],
+    }) } }] } });
+    expect((await purchase()).status).toBe(502);
+    const [draft] = (await request(fixture.app).get('/api/fiction/' + story.id)).body.story.passage_repairs;
+    const updated = await request(fixture.app).put('/api/fiction/' + story.id + '/preferences')
+      .send({ expected_revision: story.revision, pacing: 'reflective' });
+    expect(updated.body.story.passage_repairs).toEqual([]);
+    const late = await request(fixture.app).post('/api/fiction/' + story.id + '/passage-repairs/' + draft.id)
+      .send({ expected_revision: story.revision, action: 'omit', edit: draft.edit });
+    expect(late.status).toBe(409);
+    expect(axios.post).toHaveBeenCalledTimes(1);
+  });
+
+  test('dispatches the reviewed reasoning allowance above the former transport limit', async () => {
+    await limits(150000, 32768);
+    const input = { kind: 'follow' };
+    const common = { input, expected_revision: story.revision, target_branch_id: story.active_branch_id,
+      expected_head_beat_id: story.head_beat_id, reasoning_effort: 'low' };
+    const reviewed = await request(fixture.app).post('/api/fiction/' + story.id + '/operation-plans').send(common);
+    const approved = reviewed.body.plan;
+    expect(approved.stages[0].output_tokens).toBe(16384);
+    axios.post.mockResolvedValueOnce({ data: { choices: [{ finish_reason: 'length', message: { content: '{' } }],
+      usage: { prompt_tokens: 300, completion_tokens: 16384 } } });
+    const result = await request(fixture.app).post('/api/fiction/' + story.id + '/replies')
+      .send({ ...common, operation_plan_id: approved.id, idempotency_key: 'length' });
+    expect(result.body.error).toContain('16384');
+    expect(result.body.code).toBe('AI_TRUNCATED_RESPONSE');
+    expect(axios.post.mock.calls[0][1].max_tokens).toBe(approved.stages[0].output_tokens);
+    expect(axios.post).toHaveBeenCalledTimes(1);
+  });
+
+  test('smaller models retain their declared output allowance', async () => {
+    await limits(150000, 8192);
+    expect((await prepare()).body.plan.stages[0].output_tokens).toBe(8192);
+  });
   test('unknown capacity is actionable and dispatches nothing', async () => {
     const result = await prepare();
     expect(result.status).toBe(409);
